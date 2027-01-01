@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KeyFlow · 打字练习</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#28293e;--purple:#7154ed;--muted:#84889c;--line:#e8e8f2}
+body{margin:0;color:var(--ink);background:#f6f7fc;font:15px Arial,"PingFang SC","Microsoft YaHei",sans-serif}
+button,select,textarea{font:inherit;color:inherit}
+button,select{cursor:pointer;border:0;background:none;padding:0}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:9px}
+button:hover{color:var(--purple);background:#f0edff}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round;flex:none}
+header{background:white;border-bottom:1px solid var(--line)}
+nav,.group,.bar,.stats,.metric,.options{display:flex;align-items:center}
+nav,.bar{justify-content:space-between}
+nav{width:92%;max-width:1280px;margin:auto;height:76px}
+.brand{display:flex;align-items:center;gap:10px;font:bold 25px Arial;letter-spacing:-1px}
+.brand svg{width:39px;height:36px;color:white;background:var(--purple);border-radius:11px;padding:5px}
+.group{gap:12px}
+.tool{height:38px;width:38px;color:#686c83}
+.sep{width:1px;background:#e1e2ec;height:21px;margin:0 6px}
+#history{font-size:14px;color:#555971;padding:10px}
+main{width:min(1040px,92%);margin:clamp(28px,5vh,64px) auto 28px}
+.options{gap:4px;border-radius:13px;padding:5px;background:#ebecf5}
+.options button{padding:10px 19px;color:#73768b;font-weight:500;font-size:14px}
+.options .selected{background:white;color:var(--purple);box-shadow:0 2px 5px #25235812;font-weight:bold}
+.options svg,select+svg{width:17px;height:17px}
+label.dropdown{position:relative;display:flex;align-items:center}
+select{appearance:none;background:white;border:1px solid #e4e5ef;border-radius:11px;padding:11px 38px 11px 17px;font-size:14px}
+select+svg{position:absolute;right:13px;pointer-events:none}
+.card{margin-top:20px;padding:23px 36px 26px;background:white;border:1px solid var(--line);border-radius:22px;box-shadow:0 5px 22px #393a7106,0 2px 4px #393a7104}
+.stats{gap:22px}
+.metric{gap:9px;font-size:21px;font-weight:bold;font-variant-numeric:tabular-nums}
+.metric svg{color:var(--purple);width:22px;height:22px}
+small{font-size:13px;color:var(--muted);font-weight:500;margin-left:-4px}
+#words{font:500 29px/1.8 "SFMono-Regular",Consolas,"Liberation Mono",monospace;letter-spacing:.4px;word-spacing:4px;overflow:hidden;height:5.4em;overflow-wrap:anywhere;color:#999eb2;margin:24px 0 26px;position:relative;white-space:pre-wrap;user-select:none}
+#words span{position:relative}
+.correct{color:#30344b}
+.current{color:var(--purple);background:#eeeaff;border-radius:4px}
+.current:before{content:'';position:absolute;left:-1px;width:3px;background:var(--purple);border-radius:3px;top:0;height:100%}
+.error{color:#e55268;background:#ffe6eb;border-radius:4px}
+.progress{flex:1;height:6px;background:#eeeff7;border-radius:8px;overflow:hidden}
+#fill{height:100%;background:var(--purple);transition:width .12s}
+#count{font-size:14px;color:#9497aa;font-variant-numeric:tabular-nums}
+#count b{color:var(--purple)}
+#guide{margin:clamp(24px,4vh,46px) auto 22px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:15px;color:#686c84;height:36px}
+#guide b{color:var(--purple);font-weight:600}
+kbd{font:600 17px Arial;background:#eae6ff;border:1px solid #dcd5ff;border-bottom-width:3px;color:var(--purple);border-radius:8px;min-width:34px;text-align:center;padding:6px 9px}
+.diagram{display:grid;grid-template-columns:1fr 4.8fr 1fr;gap:2%;align-items:center}
+#board{padding:1.7%;background:#e6e7f1;border:1px solid #dbddea;border-radius:2.6%/7%;box-shadow:0 4px #d4d6e4,0 9px 16px #3939650a;container-type:inline-size}
+.row{display:flex;gap:1cqw;margin-bottom:1.12cqw}
+.row:last-child{margin:0}
+.key{height:6.25cqw;border-radius:1.02cqw;background:white;color:#4b4e66;font:600 2.19cqw Arial;box-shadow:0 .45cqw .1cqw #cbd0df;position:relative;min-width:0}
+.key.special{background:#f4f5fc;font-size:1.78cqw;color:#737891}
+.key.home:after{content:"";width:26%;height:2px;border-radius:3px;background:currentColor;position:absolute;bottom:10%;opacity:.5}
+.key svg{width:3cqw;height:3cqw}
+.key.active{background:var(--purple);box-shadow:0 .45cqw #5239bd,0 .6cqw 1.5cqw #765cf54d;color:white}
+.key:active{transform:translateY(2px)}
+.hand{width:100%;height:auto;fill:#edeefa;stroke:#b2b5cd;stroke-width:2.1}
+.hand.right{transform:scaleX(-1)}
+.hand .lit{fill:#8b73fc;stroke:#7053ed}
+.hand circle{stroke:none;fill:white}
+footer{text-align:center;color:#9195ac;font-size:13px;margin-top:33px}
+footer span{display:inline-block;border:1px solid #dcdeea;padding:2px 7px;border-radius:5px;margin:0 5px;background:#fafaff}
+dialog{border:0;border-radius:20px;width:min(420px,92%);padding:28px;color:inherit;box-shadow:0 20px 80px #22234222}
+dialog::backdrop{background:#23213c55}
+h2{font-size:20px;margin:0}
+#content{line-height:1.8;margin-top:18px;max-height:60vh;overflow:auto}
+#content .bar{padding:12px 0;border-top:1px solid var(--line);font-size:14px}
+textarea{width:100%;padding:12px;border-radius:10px;border:1px solid #cccde3;resize:vertical}
+.primary{background:var(--purple);color:white;padding:10px 18px;margin-top:15px}
+input{accent-color:var(--purple);width:18px;height:18px}
+[hidden]{display:none!important}
+@media(max-width:850px){
+.diagram{grid-template-columns:1fr 1fr;gap:24px}
+#board{grid-column:1/3;grid-row:1}
+.hand{width:105px;margin:auto}
+.hand:first-child{margin-right:6%}.hand.right{margin-left:6%}
+#words{font-size:24px}.card{padding:18px 22px}
+}
+@media(max-width:600px){
+nav{height:64px}.brand{font-size:21px}.brand svg{width:34px;height:32px}
+.group,.stats{gap:5px}.stats{gap:13px}.sep,.options svg,#history span{display:none}
+.options button,select{font-size:13px;padding:9px}.options{padding:3px;gap:0}
+select{padding-right:24px}select+svg{right:5px;width:14px}
+.metric{font-size:16px;gap:4px}.metric svg{width:16px}small{font-size:10px;margin-left:0}
+.tool{width:29px}.card{padding:12px 14px 18px;margin-top:14px}
+#words{font-size:21px;margin:14px 0;height:7.2em;word-spacing:1px}
+.key{height:9cqw;font-size:2.8cqw}.key.special{font-size:2cqw}
+}
+
+.key:disabled{cursor:default;pointer-events:none}
+.key:not(:disabled):hover{filter:brightness(.96)}
+@media(min-width:851px) and (max-height:940px){
+ main{margin-top:3.5vh;margin-bottom:10px}
+ nav{height:68px}
+ #guide{margin:3vh auto 18px}
+ footer{margin-top:24px}
+}
+@media(min-width:851px) and (max-height:850px){
+ nav{height:60px}
+ main{margin-top:2.6vh}
+ .card{margin-top:14px;padding:14px 30px 18px}
+ #words{margin:14px 0 18px;line-height:1.65;height:4.95em}
+ #guide{margin:2.4vh auto 14px}
+ .diagram{max-width:120vh;margin:auto}
+ footer{margin-top:19px}
+}
+@media(min-width:851px) and (max-height:745px){
+ #words{margin:8px 0;font-size:26px}
+ .card{padding:10px 28px}
+}
+@media(max-width:600px){main{margin-top:19px}#guide{margin:18px auto 13px}.diagram{gap:17px}.hand{width:87px}footer{margin-top:16px}}
+
+.brand{margin:0}
+:root{--purple:#6043d3;--muted:#656980}
+#words{color:#696e86}
+#words .current{background:#e9e4ff;color:#5335c7}
+#words .current.error{color:#aa193d;background:#ffe2e8;box-shadow:inset 0 -3px #b82449}
+#words .current.error:before{background:#b82449}
+#words .space:after{content:'␣';position:absolute;left:0;top:0;font:inherit;line-height:1}
+#words .correct{color:#242639}
+.options button:not(.selected),#count,footer,.key.special:not(.active){color:#60647b}
+.key[aria-pressed=true]{outline:2px solid #5639ca;outline-offset:1px}
+.key.active{outline:2px solid #4b2eaf;outline-offset:1px}
+.hand .lit{fill:#7857eb;stroke:#5c40cd}
+.hand{stroke:#858ba9}
+#guide{color:#555970;white-space:nowrap}
+.diagram.noBoard{grid-template-columns:145px 145px;justify-content:center}
+.diagram.noHands .hand{display:none}
+.diagram.noHands #board{grid-column:2}
+:focus-visible{outline:3px solid #322198!important;outline-offset:3px!important}
+@media(max-width:850px){.diagram.noHands #board{grid-column:1/3}}
+@media(max-width:600px){
+ #guide{font-size:13px;gap:5px}
+ kbd{min-width:22px;font-size:14px;padding:4px}
+ .key{height:max(28px,9cqw);font-size:max(10px,2.8cqw)}
+ .key.special{font-size:max(8px,2cqw)}
+ .key.active,.key[aria-pressed=true]{outline-offset:0;outline-width:1px}
+}
+@media(max-width:360px){
+ .options button,select{font-size:12px;padding:6px}
+ select{padding-right:20px}
+ .stats{gap:7px}.metric{font-size:14px}
+ #guide{font-size:12px;gap:3px}
+}
+
+/* Reserve the diagram's geometry while guidance changes. */
+#guide,.hand,#board,footer{transition:opacity .14s ease,visibility .14s}
+main[data-hint="0"] #guide,
+main:is([data-hint="0"],[data-hint="1"]) #board,
+main:not([data-hint="3"]) .hand,
+main[data-started] footer{
+ opacity:0;visibility:hidden;pointer-events:none
+}
+@media(prefers-reduced-motion:reduce){
+ #guide,.hand,#board,footer{transition:none}
+}
+</style>
+<header><nav>
+<h1 class="brand"><i data-icon="logo"></i>KeyFlow</h1>
+<div class="group"><button id="history" aria-label="练习记录"><i data-icon="history"></i><span>练习记录</span></button><div class="sep"></div>
+<button id="sound" class="tool" title="键盘音效"></button><button id="settings" class="tool" title="练习设置"><i data-icon="settings"></i></button></div>
+</nav></header>
+<main>
+<div class="bar">
+<div class="options"><button class="selected"><i data-icon="type"></i>单词练习</button><button><i data-icon="file"></i>文章练习</button><button><i data-icon="edit"></i>自定义</button></div>
+<label class="dropdown"><select id="length" aria-label="练习长度"></select><i data-icon="down"></i></label>
+</div>
+<section class="card">
+<div class="bar">
+<div class="stats">
+<div class="metric" title="打字速度"><i data-icon="speed"></i><span id="speed">0</span><small>WPM</small></div><div class="sep"></div>
+<div class="metric" title="准确率"><i data-icon="target"></i><span id="accuracy">100%</span></div><div class="sep"></div>
+<div class="metric" title="用时"><i data-icon="time"></i><span id="time">00:00</span></div>
+</div>
+<div class="group"><button id="shuffle" class="tool" title="换一组"><i data-icon="shuffle"></i></button><button id="retry" class="tool" title="重新开始 (Esc)"><i data-icon="retry"></i></button></div>
+</div>
+<div id="words"></div>
+<div class="group"><div class="progress"><div id="fill"></div></div><div id="count"></div></div>
+</section>
+<div id="guide" aria-live="off"></div>
+<div class="diagram"><div id="board"></div></div>
+<footer>直接输入开始练习　 ·　按 <span>Esc</span> 重新开始</footer>
+</main>
+<dialog aria-labelledby="dialogTitle"><div class="bar"><h2 id="dialogTitle"></h2><button class="tool" title="关闭" onclick="this.closest('dialog').close()"><i data-icon="close"></i></button></div><div id="content"></div></dialog>
+<script id="core">
+// Physical US QWERTY. Indices run left pinky to right pinky.
+const plain="\x601234567890-=qwertyuiop[]\\asdfghjkl;'zxcvbnm,./ "
+const shifted='~!@#$%^&*()_+QWERTYUIOP{}|ASDFGHJKL:"ZXCVBNM<>? '
+const groups=['\x601qaz','2wsx','3edc','45rtfgvb','',' ','67yuhjnm','8ik,','9ol.','0-p;/'+"=[]\\'"]
+function mapping(c,caps=false){
+ const base=plain.includes(c)?c:plain[shifted.indexOf(c)]
+ const finger=groups.findIndex(g=>g.includes(base))
+ const needShift=(base!==c)!==(caps&&/[a-z]/.test(base))
+ return {base,finger,modifier:needShift?(finger<5?9:0):null}
+}
+const idle=10000
+function session(){
+ return {pos:0,errors:0,total:0,elapsed:0,last:null,prev:null,wrong:false,
+         down:new Map(),hold:0,releases:0,interval:0,pairs:0}
+}
+function duration(s,t){
+ return s.elapsed+(s.last===null?0:Math.max(0,Math.min(idle,t-s.last)))
+}
+function metrics(s,t){
+ const ms=duration(s,t)
+ return {ms,wpm:ms?Math.round(Math.max(0,s.pos-1)*12000/ms):0,
+         accuracy:s.total?100*(1-s.errors/s.total):100}
+}
+function stop(s,t){
+ s.elapsed=duration(s,t)
+ s.last=s.prev=null
+ s.down.clear()
+}
+function release(s,code,t){
+ const held=t-s.down.get(code)
+ s.down.delete(code)
+ if(held>0&&held<=idle){s.hold+=held;s.releases++}
+}
+function press(s,text,key,t,code=''){
+ if(s.pos>=text.length||(!s.pos&&key==='Backspace'))return
+ const dt=s.last===null?Infinity:t-s.last
+ if(dt>=idle)stop(s,t)
+ s.elapsed=duration(s,t)
+ s.last=t
+ if(key==='Backspace'){
+  s.pos--
+  s.prev=null
+  s.wrong=false
+  return
+ }
+ const c=text[s.pos]
+ const ok=c===key
+ const pair=s.prev&&code&&dt>0?s.prev+c:''
+ if(code)s.down.set(code,t)
+ if(pair&&ok){s.interval+=dt;s.pairs++}
+ s.prev=ok&&code?c:null
+ s.total++
+ s.wrong=!ok
+ if(ok)s.pos++
+ else s.errors++
+ return {c,ok,pair,dt}
+}
+// Only in-memory, bounded aggregates. No raw text or event log.
+// Keep cadence independent of the exercise vocabulary and never persist it.
+function rhythm(){return {gaps:[],fluent:0}}
+function observe(r,{ok,pair,dt}){
+ if(!ok){r.fluent=0;return}
+ if(!pair||dt>2500){r.fluent=0;return}
+ if(dt<40)return
+ const typical=medianGap(r)
+ r.fluent=dt<=typical*1.6?Math.min(24,r.fluent+1):0
+ r.gaps.push(dt)
+ if(r.gaps.length>21)r.gaps.shift()
+}
+function medianGap(r){
+ const a=r.gaps.slice().sort((a,b)=>a-b)
+ if(!a.length)return 400
+ const m=Math.floor(a.length/2)
+ return a.length%2?a[m]:(a[m-1]+a[m])/2
+}
+// Absolute deadlines since the cursor advanced, in milliseconds.
+function hintTimes(r,weak=false){
+ if(r.gaps.length<5)return []
+ const beat=Math.min(900,Math.max(150,medianGap(r)))
+ const factor=weak ? .8 : r.fluent>=16 ? 1.25 : 1
+ const first=Math.max(350,Math.round(beat*1.8*factor))
+ const step=Math.max(300,Math.round(beat*1.2))
+ return [first,first+step,first+step*2]
+}
+function profile(){return {units:new Map(),pace:0}}
+function learn(p,{c,ok,pair,dt}){
+ const slow=ok&&pair&&p.pace>0&&dt>1.6*p.pace
+ if(pair&&ok)p.pace=p.pace ? .9*p.pace+.1*dt:dt
+ for(const k of [c,'#'+mapping(c).finger,pair].filter(Boolean)){
+  const v=p.units.get(k)||{weight:0}
+  v.weight=Math.min(1,.8*v.weight+(!ok ? .4 : slow ? .2 : 0))
+  p.units.set(k,v)
+ }
+}
+const corpus='the1642 and872 to729 a632 it595 she553 i545 of514 said462 you411 alice398 in369 was357 that315 as263 her248 at212 on193 all182 with180 had178 but170 for153 they152 so151 be148 not145 very144 what141 this134 little128 he125 out117 is108 one104 down102 up100 there99 if96 his96 then94 about94 no90 them88 know88 like85 were85 would83 went83 again83 herself83 do81 have80 when79 or77 could77 queen75 thought74 off73 time71 how68 me68 into67 see67 well63 did63 who63 can63 king63 your62 don61 now60 by59 turtle59 began58 my58 its57 ll57 an57 way56 hatter56 mock56 quite55 gryphon55 are54 think53 just52 their52 rabbit51 much51 say51 some51 first51 here51 head50 go50 only50 which49 thing49 more49 never48 voice48 get46 come46 oh45 looked45 got45 ve44 must44 mouse44 after43 him43 duchess42 such41 round41 over40 why40 came40 other40 two40 tone40 dormouse40 great39 any39 back39 before38 re38 been38 cat37 from36 nothing34 once34 we34 march34 large33 will33 last33 found32 right32 tell32 long32 looking32 moment31 put31 things31 hare31 made30 white30 next30 door30 heard30 day29 eyes29 dear29 look29 replied29 might28 three28 seemed27 going27 make27 good27 should27 poor27 without26 too26 upon26 won26 course26 shall25 rather25 soon25 away25 while25 yet25 took24 than24 same24 sure24 felt23 half23 added23 getting22 take22 another22 let22 jury22 words21 wish21 hand21 ever21 find21 minute21 till21 anything20 sort20 however20 cried20 feet19 tried19 even19 please19 tea19 curious19 being19 old19 use18 wonder18 house18 eat18 table18 enough18 something18 soup18 court18 end17 spoke17 perhaps17 talking17 question17 side17 sat17 asked17 bill17 ran16 under16 am16 bit16 turned16 high16 garden16 indeed16 hastily16 doesn16 seen15 near15 idea15 air15 saying15 low15 because15 face15 gave15 speak15 done15 called15 where15 arm15 mad15 beginning14 hear14 itself14 ought14 saw14 through14 didn14 dinah14 remember14 trying14 certainly14 left14 anxiously14 set14 knew14 change14 these14 sea14 suppose14 talk14 us14 better14 silence14 both14 footman14 baby14 suddenly13 close13 wouldn13 still13 yes13 people13 cats13 behind13 begin13 really13 size13 game13 grow13 far13 kept13 used13 always13 dodo13 whole13 room13 gone13 may13 beautiful13 cook13 dance13 chapter12 many12 among12 else12 afraid12 every12 finished12 best12 hardly12 life12 deal12 give12 queer12 try12 hands12 turning12 pigeon12 majesty12 book11 mind11 whether11 hurried11 though11 glad11 ask11 hurry11 read11 waited11 minutes11 tears11 child11 makes11 growing11 pool11 gloves11 thinking11 nearly11 wasn11 keep11 turn11 pig11 sitting10 having10 own10 either10 lessons10 heads10 word10 name10 sight10 walked10 glass10 small10 opened10 those10 bottle10 children10 hold10 box10 foot10 yourself10 fan10 mine10 offended10 birds10 creatures10 party10 explain10 rest10 trial10 mean10 mouth10 repeated10 remarked10 remark10 soldiers10 witness10 sister9 coming9 couldn9 answer9 matter9 hall9 key9 rate9 few9 waiting9 leave9 croquet9 against9 want9 help9 different9 tail9 continued9 believe9 call9 angrily9 shook9 does9 least9 reason9 together9 shouted9 timidly9 serpent9 puzzled9 butter9 knave9 join9 feel8 making8 watch8 slowly8 happen8 noticed8 top8 four8 distance8 seem8 jumped6 subject6 quietly5 exactly8 executed6 lizard6 sneezing6 prizes5 puzzling4'.split(' ').map(item=>{
+ const [,word,n]=item.match(/^([a-z]+)(\d+)$/)
+ return {word,n:+n}
+})
+const fingersByLetter=Object.fromEntries([...plain].map(c=>[c,mapping(c).finger]))
+function describe(list){
+ const counts=new Map()
+ let letters=0,pairs=0,alternating=0
+ for(const {word,n} of list){
+  letters+=word.length*n
+  for(let i=0;i<word.length;i++){
+   const c=word[i]
+   counts.set(c,(counts.get(c)||0)+n)
+   if(!i)continue
+   const pair=word.slice(i-1,i+1)
+   counts.set(pair,(counts.get(pair)||0)+n)
+   pairs+=n
+   if((fingersByLetter[c]<5)!==(fingersByLetter[word[i-1]]<5))alternating+=n
+  }
+ }
+ for(const [k,v] of counts)counts.set(k,v/(k.length===1?letters:pairs))
+ return {counts,alt:alternating/(pairs||1)}
+}
+const reference=describe(corpus)
+function distance(sample){
+ // Total variation = 1 - shared probability mass, per distribution.
+ let score=2+Math.abs(sample.alt-reference.alt)
+ for(const [k,v] of sample.counts)score-=Math.min(v,reference.counts.get(k)||0)
+ return score
+}
+function lesson(size,p,rng=Math.random){
+ const weight=k=>p.units.get(k)?.weight||0
+ const ranked=corpus.map(({word,n})=>{
+  let need=0,focus
+  for(let i=0;i<word.length;i++){
+   const c=word[i]
+   const finger='#'+fingersByLetter[c]
+   const pair=i?word.slice(i-1,i+1):''
+   const score=weight(c)+.35*weight(finger)+2*weight(pair)
+   if(score>need){
+    need=score
+    focus=2*weight(pair)>weight(c)?pair:weight(c)?c:finger
+   }
+  }
+  return {word,n,need,focus}
+ })
+ let best,score=Infinity
+ for(let i=0;i<8;i++){
+  for(const w of ranked)w.rank=-Math.log(1-rng())/Math.sqrt(w.n)
+  const order=ranked.slice().sort((a,b)=>a.rank-b.rank)
+  const weak=ranked.filter(w=>w.need>.1).sort((a,b)=>b.need-a.need||a.rank-b.rank)
+  // Keep ordinary sampling between reviews. Rotate across weak features.
+  const picked=new Set(),reviews=new Map()
+  while(picked.size<size){
+   let next
+   if(picked.size%4===2){
+    for(const limit of [1,2]){
+     next=weak.find(w=>!picked.has(w)&&(reviews.get(w.focus)||0)<limit)
+     if(next)break
+    }
+    if(next)reviews.set(next.focus,(reviews.get(next.focus)||0)+1)
+   }
+   picked.add(next||order.find(w=>!picked.has(w)))
+  }
+  const cost=distance(describe([...picked].map(({word})=>({word,n:1}))))
+  if(cost<score){best=[...picked];score=cost}
+ }
+ return best.map(w=>w.word).join(' ')
+}
+</script>
+<script>
+const $=id=>document.getElementById(id)
+const paths={
+logo:'M2 5H22V19H2Z M6 9h.2m3.8 0h.2m3.8 0h.2m3.8 0h.2M6 12h.2m3.8 0h.2m3.8 0h.2m3.8 0h.2M8 15.5h8',
+history:'M3 4v6h6M3 10a9 9 0 1 1 1 7M12 7v5l3 2',
+settings:'M9 4l1-2h4l1 2 2 1 2-.2 2 3.5-1.2 2V14l1.2 2-2 3.3-2-.3-2 1-1 2h-4l-1-2-2-1-2 .3L3 16l1.2-2v-3.7L3 8.3l2-3.5L7 5Z M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0',
+volume:'M3 9h4l5-4v14l-5-4H3ZM16 9q3 3 0 6M19 6q6 6 0 12',
+mute:'M3 9h4l5-4v14l-5-4H3ZM16 10l5 5m0-5-5 5',
+type:'M4 8V4h16v4M12 4v16M8 20h8',file:'M5 2h9l5 5v15H5ZM14 2v6h5M9 12h6m-6 4h6',
+edit:'M15 5l4 4M4 20l5-1L22 6l-4-4L5 15ZM13 21h8',down:'M6 9l6 6 6-6',
+speed:'M3 18a10 10 0 1 1 18 0ZM12 14l5-6M6 12h1m5-5v1',
+target:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M18 12a6 6 0 1 1-12 0 6 6 0 1 1 12 0M13 12a1 1 0 1 1-2 0 1 1 0 1 1 2 0',
+time:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2',
+shuffle:'M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3q2 0 4-3M14 9q2-3 4-3h3m-3-3 3 3-3 3',
+retry:'M3 4v6h6M3 10a9 9 0 1 1 1 7',close:'M6 6l12 12M6 18L18 6',
+back:'M9 5h13v14H9l-7-7ZM12 9l6 6m0-6-6 6'}
+const icon=name=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[name]+'"/></svg>'
+document.querySelectorAll('i').forEach(el=>el.outerHTML=icon(el.dataset.icon))
+
+// Mirrored hands, ordered from the little finger to the thumb.
+const fingers=['M12 113L4 63C2 48 20 46 23 59L31 96','M31 96L26 32C25 16 46 15 47 30L52 90','M52 90L51 16C51 0 73 0 73 16L74 90','M74 90L79 31C80 15 102 17 101 33L97 113','M97 113L122 84C134 71 149 85 140 99L113 146']
+const hands=[0,1].map(side=>{
+ const el=document.createElementNS('http://www.w3.org/2000/svg','svg')
+ el.setAttribute('aria-hidden','true')
+ el.setAttribute('class','hand'+(side?' right':''))
+ el.setAttribute('viewBox','0 0 148 191')
+ el.innerHTML='<path d="'+fingers.join(' ').replaceAll(' M',' L')+' Q105 159 94 166L94 180Q94 186 87 186H43Q37 186 37 180L37 164Q16 147 12 113Z"/>'
+ $('board')[side?'after':'before'](el)
+ return el
+})
+const rows=[
+ [...plain.slice(0,13),['Backspace',2]],
+ [['Tab',1.5],...plain.slice(13,25),['\\',1.5]],
+ [['Caps',1.8],...plain.slice(26,37),['Enter',2.2]],
+ [['Shift',2.3],...plain.slice(37,47),['Shift',2.7]],
+ ['Ctrl','Win','Alt',' ','Alt','Win','Ctrl'].map(k=>[k,k===' '?6.6:1.4])
+]
+let shiftSide=null,caps=false
+const keys={}
+rows.forEach((items,r)=>{
+ const row=document.createElement('div')
+ row.className='row'
+ let x=0
+ items.forEach(item=>{
+ let [k,w]=typeof item==='string'?[item,1]:item
+ const el=document.createElement('button')
+ el.className='key'+(k.length>1||k===' '?' special':'')+('fj'.includes(k)?' home':'')
+ el.style.flex=w+' 0 '+(w-1)+'cqw'
+ el.dataset.x=x+w/2
+ el.dataset.row=r
+ x+=w
+ if(k==='Shift')el.setAttribute('aria-label',x<5?'左 Shift':'右 Shift')
+ else el.setAttribute('aria-label',k===' '?'Space':k)
+ el.textContent=k===' '?'Space':k.length===1?k.toUpperCase():k
+ if(k==='Backspace')el.innerHTML=icon('back')
+ if(['Tab','Win','Ctrl','Alt','Enter'].includes(k))el.disabled=true
+ el.onclick=()=>{
+ usingBoard=true
+ if(k==='Shift')shiftSide=shiftSide===keys.Shift.indexOf(el)?null:keys.Shift.indexOf(el)
+ else if(k==='Caps')caps=!caps
+ else{
+ const upper=(shiftSide!==null)!== (caps&&/[a-z]/.test(k))
+ shiftSide=null
+ typeKey(upper&&k.length===1?shifted[plain.indexOf(k)]:k)
+ return
+ }
+ refreshModifiers()
+ }
+ ;(keys[k]??=[]).push(el)
+ row.append(el)
+ })
+ $('board').append(row)
+})
+const names=['小指','无名指','中指','食指','拇指']
+const home="asdf  jkl;"
+const tips=[[14,64],[37,33],[62,18],[90,33],[131,93]]
+const active=[]
+const main=document.querySelector('main')
+const cadence=rhythm()
+let delay,legends,usingBoard=false
+let stage=3
+function renderHint(level){
+ stage=level
+ main.dataset.hint=level
+ const guide=$('guide')
+ guide.replaceChildren()
+ for(const key of active.splice(0))key.classList.remove('active')
+ for(const hand of hands)hand.querySelector('g')?.remove()
+ if(!level||!target[state.pos])return
+ const {base,finger,modifier}=mapping(target[state.pos],caps)
+ const prompt=(index,key,label)=>{
+  const name=highlight(index,key)
+  const bold=document.createElement('b')
+  bold.textContent=name
+  guide.append(bold)
+  if(level>=2){
+   const kbd=document.createElement('kbd')
+   kbd.textContent=label
+   guide.append(kbd)
+  }
+ }
+ if(state.wrong)guide.append('重试')
+ if(modifier!==null){
+  prompt(modifier,keys.Shift[modifier/9],'Shift')
+  guide.append('+')
+ }
+ prompt(finger,keys[base][0],base===' '?'Space':base.toUpperCase())
+}
+function scheduleHints(){
+ clearTimeout(delay)
+ const c=target[state.pos]
+ if(!c||(!prefs.hands&&!prefs.board))return renderHint(0)
+ const weak=mode!==2&&(training.units.get(c)?.weight||0)>.1
+ const times=hintTimes(cadence,weak)
+ if(!prefs.fade||usingBoard||state.wrong||!state.total||!times.length){
+  return renderHint(3)
+ }
+ renderHint(0)
+ const start=performance.now()
+ function reveal(){
+  const elapsed=performance.now()-start
+  const next=times.findIndex(t=>t>elapsed)
+  renderHint(next===-1?3:next)
+  if(next!==-1)delay=setTimeout(reveal,Math.ceil(times[next]-elapsed))
+ }
+ delay=setTimeout(reveal,times[0])
+}
+function highlight(index,key){
+ const side=index>=5?1:0, f=side?9-index:index
+ const [x,y]=tips[f]
+ const hand=hands[side]
+ const origin=keys[home[index]][0].dataset
+ const dx=Number(key.dataset.x)-Number(origin.x)
+ const dy=Number(key.dataset.row)-Number(origin.row)
+ const angle=Math.round(Math.atan2(dy,dx)*4/Math.PI)
+ const arrow=index===5?'':(!dy&&Math.abs(dx)<.4?'':Array.from('→↘↓↙←↖↑↗')[(angle+8)%8])
+ if(stage>=2&&prefs.board){
+  key.classList.add('active')
+  active.push(key)
+ }
+ if(stage===3&&prefs.hands){
+  const path=fingers[f]+' Q'+x+' '+(f===4?152:136)+' '+fingers[f].split('L')[0].slice(1)+'Z'
+  hand.insertAdjacentHTML('beforeend','<g data-finger="'+index+'"><path class="lit" d="'+path+'"/><circle cx="'+x+'" cy="'+y+'" r="4"/></g>')
+ }
+ return (side?'右手':'左手')+names[f]+(arrow?' '+arrow:'')
+}
+function updateLegends(){
+ for(const [i,key] of keys.Shift.entries()){
+  key.setAttribute('aria-pressed',shiftSide===i)
+ }
+ keys.Caps[0].setAttribute('aria-pressed',caps)
+ const upper=shiftSide!==null
+ if(legends!==upper){
+  for(const k of plain){
+   const label=k===' '?'Space':upper?shifted[plain.indexOf(k)]:k.toUpperCase()
+   keys[k][0].textContent=label
+   keys[k][0].setAttribute('aria-label',label)
+  }
+  legends=upper
+ }
+}
+function refreshModifiers(){
+ updateLegends()
+ if(usingBoard)scheduleHints()
+ else renderHint(stage)
+}
+const texts=[
+ 'The morning sun rose over the hills, turning the quiet lake to gold. A small boat drifted near the shore, and the first birds began to sing.',
+ 'Practice slowly at first. Keep your hands relaxed and let each finger return to its starting position. Speed will come with time.',
+ 'At midnight, the city was still awake. Buses rolled down the street, and music floated out of an open window above the bakery.'
+]
+const tabs=[...document.querySelectorAll('.options button')]
+const modal=document.querySelector('dialog')
+let mode=0,target='',custom='',size=25,article=0
+let state=session()
+const training=profile()
+let prefs={sound:false,hands:true,board:true,fade:true},records=[]
+try{
+ Object.assign(prefs,JSON.parse(localStorage.keyflowPrefs||'{}'))
+ const saved=JSON.parse(localStorage.keyflowRecords||'[]')
+ if(Array.isArray(saved))records=saved.filter(r=>r&&typeof r.line==='string')
+}catch{}
+function apply(){
+ $('sound').innerHTML=icon(prefs.sound?'volume':'mute')
+ $('sound').setAttribute('aria-pressed',prefs.sound)
+ $('board').hidden=!prefs.board
+ document.querySelector('.diagram').classList.toggle('noBoard',!prefs.board)
+ document.querySelector('.diagram').classList.toggle('noHands',!prefs.hands)
+ $('guide').hidden=!prefs.hands
+ document.querySelector('.diagram').hidden=!prefs.hands&&!prefs.board
+
+ try{localStorage.keyflowPrefs=JSON.stringify(prefs)}catch{}
+}
+let audio
+function clickSound(ok){
+ if(!prefs.sound||!window.AudioContext)return
+ try{audio??=new AudioContext()}catch{return}
+ const osc=audio.createOscillator(),gain=audio.createGain()
+ osc.frequency.value=ok?640:170
+ gain.gain.setValueAtTime(.09,audio.currentTime)
+ gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.08)
+ osc.connect(gain).connect(audio.destination)
+ osc.start();osc.stop(audio.currentTime+.09)
+}
+function stats(t=performance.now()){
+ const {ms,wpm,accuracy}=metrics(state,t)
+ const sec=Math.floor(ms/1000)
+ $('speed').textContent=wpm
+ $('accuracy').textContent=+accuracy.toFixed(1)+'%'
+ $('time').textContent=[Math.floor(sec/60),sec%60].map(n=>String(n).padStart(2,'0')).join(':')
+}
+function pause(idling=false){
+ stop(state,performance.now())
+ shiftSide=null
+ clearTimeout(delay)
+ updateLegends()
+ renderHint(idling&&target[state.pos]?3:0)
+ stats()
+}
+setInterval(()=>{if(state.last!==null){
+ if(performance.now()-state.last>=idle)pause(true)
+ else stats()
+}},250)
+window.addEventListener('blur',()=>{composing=false;pause()})
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
+let offsets=[],lineHeight=0,previous=-1
+function measure(){
+ const box=$('words')
+ lineHeight=parseFloat(getComputedStyle(box).lineHeight)
+ offsets=Array.from(box.children,el=>el.offsetTop)
+ follow()
+}
+function follow(){
+ const y=offsets[state.pos]
+ if(y!==undefined)$('words').scrollTop=Math.max(0,y-lineHeight*1.2)
+}
+function draw(t){
+ main.toggleAttribute('data-started',state.total>0)
+ const pos=state.pos,chars=$('words').children
+ if(previous>=0&&chars[previous])chars[previous].className=previous<pos?'correct':''
+ if(chars[pos])chars[pos].className=(state.wrong?'current error':'current')+(target[pos]===' '?' space':'')
+ if(offsets[previous]!==offsets[pos])follow()
+ previous=pos
+ $('fill').style.width=pos/target.length*100+'%'
+ $('count').innerHTML='<b>'+pos+'</b> / '+target.length
+ updateLegends()
+ scheduleHints()
+ stats(t)
+}
+function reset(){
+ usingBoard=false
+ state=session()
+ previous=-1
+ shiftSide=null
+ caps=false
+ $('words').replaceChildren(...Array.from(target,c=>{
+ const el=document.createElement('span')
+ el.textContent=c
+ return el
+ }))
+ measure()
+ draw()
+}
+function change(m,random=false){
+ mode=m
+ tabs.forEach((el,i)=>{el.classList.toggle('selected',i===m);el.setAttribute('aria-pressed',i===m)})
+ const select=$('length')
+ select.parentElement.hidden=m===2
+ $('shuffle').hidden=m===2
+ if(m===0){
+ target=lesson(size,training)
+ }else if(m===1){
+ if(random)article=(article+1)%texts.length
+ target=texts[article]
+ }else target=custom
+ select.replaceChildren(...(m===0?[25,50,100].map(n=>new Option(n+' 个单词',n)):['湖畔清晨','练习指法','午夜城市'].map((t,i)=>new Option(t,i))))
+ select.value=m===0?size:article
+ reset()
+}
+function popup(title,html){
+ pause()
+ document.querySelector('h2').textContent=title
+ $('content').innerHTML=html
+ modal.showModal()
+}
+function finish(){
+ pause()
+ stats()
+ const line='<strong>'+$('speed').textContent+' WPM</strong>　'+$('accuracy').textContent+'　'+$('time').textContent
+ records.unshift({date:new Date().toLocaleString('zh-CN'),mode:tabs[mode].textContent,line})
+ records=records.slice(0,100)
+ try{localStorage.keyflowRecords=JSON.stringify(records)}catch{}
+ popup('练习完成',line+'<br>共 '+target.length+' 个字符，错误 '+state.errors+' 次'+
+  '<br>有效时间 '+(state.elapsed/1000).toFixed(2)+' 秒 · 错误率 '+(100-metrics(state,0).accuracy).toFixed(1)+'%'+
+  (state.pairs?'<br>平均键间隔 '+Math.round(state.interval/state.pairs)+' ms':'')+
+  (state.releases?'　平均按住 '+Math.round(state.hold/state.releases)+' ms':'')+
+  '<br><button class="primary" id="again">再练一次</button> <button class="primary" id="next">下一组</button>')
+ $('again').onclick=()=>{modal.close();reset()}
+ $('next').hidden=mode===2
+ $('next').onclick=()=>{modal.close();change(mode,true)}
+}
+function typeKey(k,t=performance.now(),code=''){
+ if(state.pos===target.length||modal.open)return
+ const result=press(state,target,k,t,code)
+ if(result){
+  if(code){
+   observe(cadence,result)
+   if(mode!==2)learn(training,result)
+  }
+  clickSound(result.ok)
+ }
+ draw(t)
+ if(state.pos===target.length){
+  stop(state,t)
+  finish()
+ }
+}
+let composing=false
+// Suspend pending reveals on interruptions. A resumed cursor gets a fresh window.
+function resumeHints(){
+ if(!document.hidden&&!modal.open&&!composing&&document.hasFocus())scheduleHints()
+}
+window.addEventListener('focus',resumeHints)
+document.addEventListener('visibilitychange',resumeHints)
+modal.addEventListener('close',resumeHints)
+document.addEventListener('compositionstart',()=>{composing=true;pause()})
+document.addEventListener('compositionend',()=>{composing=false;resumeHints()})
+// Do not let a held final Space activate the completion dialog.
+document.addEventListener('keydown',e=>{
+ if(modal.open&&e.repeat&&e.key===' '&&e.target.matches?.('button'))e.preventDefault()
+})
+function blocked(e){
+ return modal.open||document.hidden||composing||e.isComposing||e.keyCode===229||
+  e.ctrlKey||e.altKey||e.metaKey||e.target.closest?.('select,textarea,input,[contenteditable]')
+}
+document.addEventListener('keyup',e=>{
+ release(state,e.code,e.timeStamp)
+ if(blocked(e))return
+ if(e.key==='Shift'||e.key==='CapsLock'){
+  shiftSide=e.shiftKey?(e.code==='ShiftLeft'?1:0):null
+  caps=e.getModifierState('CapsLock')
+  refreshModifiers()
+ }
+})
+document.addEventListener('keydown',e=>{
+ if(blocked(e))return
+ if(e.key===' '&&e.target.matches?.('button:focus-visible'))return
+ if(['Shift','CapsLock'].includes(e.key)){
+  if(e.repeat)return
+  shiftSide=e.shiftKey?(e.code==='ShiftRight'?1:0):null
+  caps=e.getModifierState('CapsLock')
+  refreshModifiers()
+  return
+ }
+ if(e.key==='Escape'){if(!e.repeat)reset();return}
+ if(e.key!=='Backspace'&&!/^[ -~]$/.test(e.key))return
+ e.preventDefault()
+ if(e.repeat)return
+ if(e.target.matches?.('button'))e.target.blur()
+ caps=e.getModifierState('CapsLock')
+ if(!e.shiftKey)shiftSide=null
+ usingBoard=false
+ typeKey(e.key,e.timeStamp,e.code)
+})
+document.addEventListener('click',e=>{if(e.detail)e.target.closest('button')?.blur()})
+$('length').onchange=e=>{
+ if(mode===0)size=+e.target.value
+ else article=+e.target.value
+ change(mode)
+ e.target.blur()
+}
+$('retry').onclick=reset
+$('shuffle').onclick=()=>change(mode,true)
+$('sound').onclick=()=>{prefs.sound=!prefs.sound;apply();clickSound(true)}
+$('settings').onclick=()=>{
+ popup('练习设置',[['hands','手势提示'],['board','键位提示'],['fade','按个人节奏逐步提示'],['sound','键盘音效']].map(([key,title])=>'<label class="bar">'+title+'<input type="checkbox" name="'+key+'" '+(prefs[key]?'checked':'')+'></label>').join(''))
+ const note=document.createElement('p')
+ note.style.fontSize='14px'
+ note.textContent='逐步提示会先观察你的击键节奏。停顿时，依次显示指法、键盘和双手。关闭后，已选提示会一直显示。'
+ $('content').append(note)
+ modal.querySelectorAll('input').forEach(el=>el.onchange=()=>{prefs[el.name]=el.checked;apply()})
+}
+$('history').onclick=()=>{
+ popup('练习记录',records.length?'': '暂无记录，完成一组练习后会自动保存在此设备。')
+ for(const entry of records){
+ const row=document.createElement('div')
+ row.className='bar'
+ row.textContent=entry.mode+' · '+entry.date+'　'+String(entry.line).replace(/<\/?strong>/g,'')
+ $('content').append(row)
+ }
+}
+tabs.forEach((el,i)=>el.onclick=()=>{
+ if(i!==2){change(i);return}
+ popup('自定义练习','<textarea aria-label="英文练习文本" rows="5" maxlength="3000" placeholder="输入或粘贴英文、数字和半角符号"></textarea><div id="warn" role="alert"></div><button id="begin" class="primary">开始练习</button>')
+ const area=modal.querySelector('textarea')
+ area.value=custom
+ area.focus()
+ $('begin').onclick=()=>{
+ const value=area.value.trim().replace(/\s+/g,' ')
+ if(!/^[ -~]+$/.test(value)){$('warn').textContent='请输入英文、数字或半角符号。';return}
+ custom=value
+ modal.close()
+ change(2)
+ }
+})
+window.onresize=measure
+document.fonts.ready.then(measure)
+apply()
+change(0)
+</script>
+</html>
